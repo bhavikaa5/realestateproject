@@ -9,3 +9,11 @@ create table public.enquiries (
 alter table public.enquiries enable row level security;
 revoke all on public.enquiries from anon, authenticated;
 grant insert on public.enquiries to service_role;
+
+grant insert(name,email,phone,message) on public.enquiries to anon;
+create policy server_enquiry_insert on public.enquiries
+for insert to anon with check (
+  encode(sha256(convert_to(
+    current_setting('request.headers', true)::jsonb ->> 'x-enquiry-token',
+    'UTF8')), 'hex') = 'REPLACE_WITH_SHA256_HEX'
+);

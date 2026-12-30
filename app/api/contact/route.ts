@@ -30,11 +30,12 @@ export async function POST(request: Request) {
   )
     return fail(422);
   const row = { name, email, phone, message };
-  const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key } = process.env;
+  const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key, ENQUIRY_TOKEN: token } = process.env;
   try {
-    if (url && key) {
+    if (url && key && token) {
       const { error } = await createClient(url, key, {
         auth: { persistSession: false },
+        global: { headers: { "x-enquiry-token": token } },
       })
         .from("enquiries")
         .insert(row);
