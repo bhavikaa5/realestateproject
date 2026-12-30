@@ -1,24 +1,67 @@
-# Osumare real estate website
+# Osumare | Real Estate Digital Marketing
 
-Next.js App Router, TypeScript, Tailwind CSS and optional Supabase storage. See PRD.md for scope. Artwork comes from the supplied Real Estate PDF. Montserrat and Open Sans are self-hosted approximations. Confirm permissions before redistributing assets.
+[View the live website](https://realestateproject-bay.vercel.app) · [View the project brief](./PRD.md)
 
-## Local preview
+I built this landing page for Osumare’s frontend assignment. The brief was to recreate a Figma design in React and make it responsive. I also connected the contact form to Supabase so the team can view enquiries in one place.
 
-Use Node.js 22 or 24. Run `npm ci`, copy .env.example to .env.local, then run `npm run dev`. Open http://localhost:3000. With LOCAL_INBOX=1 and no database credentials, the server appends enquiries to .inbox.jsonl in the project root. Use synthetic data and remove that file after testing.
+## How I approached it
 
-## Production and database
+The design I had was a PDF export of a single desktop frame. The trickiest part was deciding what should happen to the layout on smaller screens. For example, the services section has eight cards. I kept four cards per row on desktop, switched to two on tablets and stacked them on phones.
 
-1. For a fresh database, generate a random 32-byte token as a 64-character hex string and store it as ENQUIRY_TOKEN. Hash the exact string as UTF-8 using SHA-256. Replace REPLACE_WITH_SHA256_HEX in schema.sql with the lowercase digest and run the SQL once. Only inserts carrying the matching server token pass row-level security. Row-level security blocks public reads. Review submissions as an authorized operator in Table Editor. No email delivery is configured.
-2. Import the repository into Vercel with the Next.js preset and project root at the repository root. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and ENQUIRY_TOKEN as server-only environment variables. Never expose the token to the client. Omit LOCAL_INBOX. Without storage the API returns 503.
-3. Optionally supply NEXT_PUBLIC_TESTIMONIAL_VIDEO before build with an approved captioned video URL. Without it, the portrait opens the provided quote. No carousel controls are shown for a single item.
-4. Configure rate limits for POST /api/contact and approve contact-data handling before taking real enquiries. Deploy and verify one test row in Supabase.
+I used **Next.js, TypeScript and Tailwind CSS** for the page and deployed it on **Vercel**. I extracted the illustrations from the design, converted them to WebP and used Montserrat and Open Sans to match the typography as closely as possible.
 
-## API and checks
+![Real estate illustration from the Osumare landing page](./public/house.webp)
 
-POST /api/contact accepts JSON with name (2–80 characters), phone (7–15 digits with optional leading plus), email and message (5–2000 characters). Returns 201 after persistence, 400 for malformed JSON, 413 for oversized text, 415 for unsupported formats, 422 for invalid fields or 503 when storage fails.
+## How the contact form works
 
-For production-mode tests use local storage only. Run `npm run build`, then `npm start -- -H 127.0.0.1 -p 3030`. In a second terminal set CHROME_PATH to your Chromium executable and run `npm test`. Captures go to screens/. The test writes synthetic records. Never point it at a live database.
+When someone submits the form, [the API](./app/api/contact/route.ts) validates their name, phone number, email and message. The form only shows a success message once the enquiry has been saved.
+
+Each submission gets an ID and a timestamp in the Supabase `enquiries` table. The website can add an enquiry through the server, but visitors can’t read other submissions. The team can review them in the Supabase Table Editor. Email notifications aren’t configured.
+
+## Run it locally
+
+Use Node.js 22 or 24.
+
+```bash
+git clone https://github.com/bhavikaa5/realestateproject.git
+cd realestateproject
+npm ci
+```
+
+Copy [`.env.example`](./.env.example) to `.env.local`, then run `npm run dev` and open [localhost:3000](http://localhost:3000).
+
+You can test the form without a Supabase account. Leave the database settings blank and keep `LOCAL_INBOX=1`. Submissions will appear in `.inbox.jsonl` in the project folder. Use sample data and delete the file when you’re done.
+
+## What I tested
+
+I tested the page in Chromium at **375px, 768px, 1024px and 1440px**. The [Playwright tests](./test.mjs) check for horizontal overflow, broken section links, image loading, console errors, FAQ and testimonial interactions, form validation and saved enquiries.
+
+I also sent a test enquiry through the live API, verified the row in Supabase and removed it afterwards.
+
+<details>
+<summary>Run the browser tests</summary>
+
+Use the local inbox settings above and leave `NEXT_PUBLIC_TESTIMONIAL_VIDEO` blank so the test can open the text testimonial.
+
+```bash
+npm run build
+npm start -- -H 127.0.0.1 -p 3030
+```
+
+In a second terminal, set `CHROME_PATH` to your Chrome or Chromium executable if it’s outside `/usr/bin/chromium`. Run `npm test`. Screenshots are saved in `screens/`.
+
+</details>
+
+<details>
+<summary>Set up your own Supabase database and Vercel deployment</summary>
+
+1. Generate a random 32-byte token encoded as 64 hex characters. Keep the token private.
+2. Compute the SHA-256 digest of that exact string as UTF-8. In the Supabase SQL Editor, paste [schema.sql](./schema.sql), replace `REPLACE_WITH_SHA256_HEX` with the lowercase hex digest and run it once in a fresh project.
+3. Import the GitHub repository into Vercel using the Next.js preset. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ENQUIRY_TOKEN` in the production environment. Use the original token for `ENQUIRY_TOKEN`. Leave `LOCAL_INBOX` unset.
+4. Deploy, submit a sample enquiry and check the `enquiries` table. Before collecting real customer data, configure rate limits for `POST /api/contact` and confirm the privacy and retention requirements.
+
+</details>
 
 ## Design notes
 
-The connected Figma file was inaccessible. The PDF provided the desktop layout and images. Responsive layouts and hover states are inferred. The repeated FAQ and mixed-industry copy follow the export. Email uses a corrected placeholder. Social discovery links require confirmed account URLs. WhatsApp uses the supplied telephone number. The static HTML review copy cannot submit leads.
+I kept the repeated FAQ and the automotive and pharma references from the supplied design. The export didn’t include a video, so the testimonial opens as a quote. You can add a captioned video through `NEXT_PUBLIC_TESTIMONIAL_VIDEO`. The social links still need confirmed profile URLs.
