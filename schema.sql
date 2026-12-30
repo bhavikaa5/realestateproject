@@ -1,0 +1,11 @@
+create table public.enquiries (
+ id uuid primary key default gen_random_uuid(),
+ created_at timestamptz default now() not null,
+ name text not null check(length(name) between 2 and 80),
+ email text not null check(length(email)<=254),
+ phone text not null,
+ message text not null check(length(message) between 5 and 2000)
+);
+alter table public.enquiries enable row level security;
+revoke all on public.enquiries from anon, authenticated;
+grant insert on public.enquiries to service_role;
